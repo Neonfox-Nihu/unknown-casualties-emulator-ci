@@ -8,6 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@v4
       - name: Download APK
         run: curl -fsSL -o test.apk https://neonfox.top/files/ci-81d5e6cd691a47b7aeb42d0aae002ecd.apk.zst
       - name: Verify
