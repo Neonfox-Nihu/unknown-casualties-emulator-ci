@@ -1,0 +1,26 @@
+name: Mirror Final Kit
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download final lib
+        run: |
+          curl -fsSL --max-time 600 -o lib_final.so.gz http://186.241.123.144:8099/kit/lib_final.so.gz
+          ls -la lib_final.so.gz
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete kit-final -y || true
+          gh release create kit-final --prerelease --title "final lib" --notes "transient"
+          gh release upload kit-final lib_final.so.gz --clobber
+      - name: url
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view kit-final --json assets -q ".assets[].browserDownloadUrl"
