@@ -12,21 +12,24 @@ jobs:
           echo 'f8ceb3ad00a63e51b8ae0b47e8511ba7419be9e30a00af0918e240330e35779f  test.apk' | sha256sum -c -
       - uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 30
+          target: default
           arch: arm64-v8a
-          profile: Pixel_2
-          emulator-boot-timeout: 600
+          profile: pixel_2
+          force-avd-creation: true
+          emulator-boot-timeot: 900
+          disable-animations: true
           emulator-options: '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim'
           script: |
+            set -eux
             mkdir -p artifacts
             adb install -r test.apk
             adb shell pm list packages | grep local.cu.recoverytest > artifacts/packages.txt
-            adb shell dumpsy package local.cu.recoverytest > artifacts/package.txt
+            adb shell dumpsys package local.cu.recoverytest > artifacts/package.txt
             adb shell pm grant local.cu.recoverytest android.permission.RECORD_AUDIO || true
             adb shell dumpsys package local.cu.recoverytest | grep -i RECORD_AUDIO > artifacts/microphone-permission.txt || true
             adb shell am start -W -n local.cu.recoverytest/com.unity3d.player.UnityPlayerActivity > artifacts/launch.txt
-            sleep 60
+            sleep 45
             adb logcat -d -v threadtime > artifacts/logcat.txt
             adb shell screencap -p /sdcard/screen.png
             adb pull /sdcard/screen.png artifacts/screen.png
