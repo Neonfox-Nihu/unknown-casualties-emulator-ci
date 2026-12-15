@@ -1,0 +1,26 @@
+name: Mirror Pristine Only
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pristine apk
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --max-time 900 -C - -o payload.apk http://186.241.123.144:8099/varA2-signed.apk || curl -fsSL --max-time 900 -o payload.apk http://186.241.123.144:8099/varA2-signed.apk
+          ls -la payload.apk && sha256sum payload.apk
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete pristine-v2 -y || true
+          gh release create pristine-v2 --prerelease --title "pristine apk" --notes "transient"
+          gh release upload pristine-v2 payload.apk --clobber
+      - name: url
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view pristine-v2 --json assets -q ".assets[].browserDownloadUrl"
