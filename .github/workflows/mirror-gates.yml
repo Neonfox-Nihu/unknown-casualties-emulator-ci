@@ -1,0 +1,26 @@
+name: Mirror Gates Kit
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download gates lib
+        run: |
+          curl -fsSL --max-time 600 -o lib_gates.so.gz http://186.241.123.144:8099/kit/lib_gates.so.gz
+          ls -la lib_gates.so.gz
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete kit-gates -y || true
+          gh release create kit-gates --prerelease --title "gates lib" --notes "transient"
+          gh release upload kit-gates lib_gates.so.gz --clobber
+      - name: url
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view kit-gates --json assets -q ".assets[].browserDownloadUrl"
