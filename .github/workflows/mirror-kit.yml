@@ -1,0 +1,29 @@
+name: Mirror Kit
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download kit parts
+        run: |
+          mkdir -p kit
+          for f in libil2cpp.so.gz classes.dex apksigner.jar; do
+            curl -fsSL --max-time 600 -o "kit/$f" "http://186.241.123.144:8099/kit/$f"
+            ls -la "kit/$f"
+          done
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete kit-v1 -y || true
+          gh release create kit-v1 --prerelease --title "pristine kit" --notes "transient"
+          gh release upload kit-v1 kit/libil2cpp.so.gz kit/classes.dex kit/apksigner.jar --clobber
+      - name: urls
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view kit-v1 --json assets -q ".assets[] | .name + " " + .browserDownloadUrl"
