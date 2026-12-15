@@ -1,50 +1,39 @@
-name: Unknown Casualties ARM64 Emulator Smoke Test
+name: ARM64 Android Emulator Smoke Test
 on:
   workflow_dispatch:
 jobs:
-  android-emulator:
+  emulator:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 35
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Download exact APK
+      - name: Download and verify APK
         run: |
-          curl -fL --retry 4 --retry-delay 5 -o unknown-casualties.apk https://neonfox.top/files/ci-81d5e6cd691a47b7aeb42d0aae002ecd.apk.zst
-          echo 'F8CEB3AD00A63E51B8AE0B47E8511BA7419BE9E30A00AF0918E240330E35779F  unknown-casualties.apk' | sha256sum -c -
+          curl -fL -o test.apk https://neonfox.top/files/ci-81d5e6cd691a47b7aeb42d0aae002ecd.apk.zst
+          echo '653A1F82EFFAAC1B268B4278FFFC2B3994917E326158ACA75FA525B1CC1E6E3B  test.apk' | sha256sum -c -
       - uses: android-actions/setup-android@v3
-      - name: Boot API 34 ARM64 emulator and smoke test
-        uses: ReactiveCircus/android-emulator-runner@v2
+      - uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: arm64-v8a
           profile: Pixel_2
-          cores: 2
-          ram-size: 4096M
           emulator-boot-timeout: 600
           emulator-options: '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim'
           script: |
             mkdir -p artifacts
-            adb install -r unknown-casualties.apk
-            adb shell pm list packages | grep -F local.cu.recoverytest | tee artifacts/packages.txt
-            adb shell pm path local.cu.recoverytest | tee artifacts/package-path.txt
-            adb shell dumpsys package local.cu.recoverytest > artifacts/package-dump.txt
-            adb shell am grant local.cu.recoverytest android.permission.RECORD_AUDIO 2>&1 | tee artifacts/audio-permission.txt || true
-            adb shell am start -W -n local.cu.recoverytest/com.unity3d.player.UnityPlayerActivity > artifacts/launch.txt 2>&1
-            sleep 90
-            adb logcat -d -v threadtime > artifacts/logcat-full.txt
-            adb logcat -d -v threadtime -s Unity AndroidRuntime libc DEBUG ActivityTaskManager > artifacts/logcat-filtered.txt
-            adb shell dumpsys activity activities > artifacts/activities.txt
-            adb shell humsys window windows > artifacts/windows.txt
-            adb shell screencap -p /sdcard/screenshot.png
-            adb pull /sdcard/screenshot.png artifacts/launch-screen.png
-            adb shell ls -l /sdcard/Android/data/local.cu.recoverytest/files/AndroidMods > artifacts/external-mod-dir.txt 2>&1 || true
-            adb shell dumpsys package local.cu.recoverytest | grep -E 'RECORD_AUDIO|granted=true' > artifacts/permissions.txt || true
-      - name: Upload device artifacts
+            adb install -r test.apk
+            adb shell pm list packages | grep local.cu.recoverytest > artifacts/packages.txt
+            adb shell dumpsys package local.cu.recoverytest > artifacts/package.txt
+            adb shell am grant local.cu.recoverytest android.permission.RECORD_AUDIO || true
+            adb shell am start -W -n local.cu.recoverytest/com.unity3d.player.UnityPlayerActivity > artifacts/launch.txt
+            sleep 60
+            adb logcat -d -v threadtime > artifacts/logcat.txt
+            adb shell screencap -p /sdcard/screen.png
+            adb pull /sdcard/screen.png artifacts/screen.png
+            adb shell ls -l /sdcard/Android/data/local.cu.recoverytest/files/AndroidMods > artifacts/skins.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: android-emulator-smoke-${{ github.run_id }}
+          name: emulator-artifacts-${{ github.run_id }}
           path: artifacts/
-          if-no-files-found: warn
           retention-days: 3
