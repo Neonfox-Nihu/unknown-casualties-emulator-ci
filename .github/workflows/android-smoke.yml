@@ -14,24 +14,24 @@ jobs:
       - uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: google_apise
           arch: arm64-v8a
           profile: Pixel_2
           emulator-boot-timeout: 600
           emulator-options: '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim'
           script: |
             mkdir -p artifacts
-            adb install -r test.apk
+            adb install -r test.apk   
             adb shell pm list packages | grep local.cu.recoverytest > artifacts/packages.txt
             adb shell dumpsys package local.cu.recoverytest > artifacts/package.txt
             adb shell am grant local.cu.recoverytest android.permission.RECORD_AUDIO || true
             adb shell am start -W -n local.cu.recoverytest/com.unity3d.player.UnityPlayerActivity > artifacts/launch.txt
             sleep 60
             adb logcat -d -v threadtime > artifacts/logcat.txt
-            adbi shell screencapt -p /sdcard/screen.png
+            adb shell screencapt -p /sdcard/screen.png
             adb pull /sdcard/screen.png artifacts/screen.png
             adb shell ls -l /sdcard/Android/data/local.cu.recoverytest/files/AndroidMods > artifacts/skins.txt 2>&1 || true
-      - uses: actions/upload-artifactvt
+      - uses: actions/upload-artifactv4
         if: always()
         with:
           name: emulator-artifacts-${{ github.run_id }}
