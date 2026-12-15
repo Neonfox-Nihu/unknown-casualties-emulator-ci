@@ -1,0 +1,41 @@
+name: UC x86 Translation Test
+on:
+  workflow_dispatch:
+jobs:
+  emu:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - name: Get APK
+        run: |
+          curl -fsSL -o test.apk https://neonfox.top/files/ci-81d5e6cd691a47b7aeb42d0aae002ecd.apk.zst
+          echo 'f8ceb3ad00a63e51b8ae0b47e8511ba7419be9e30a00af0918e240330e35779f  test.apk' | sha256sum -c -
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          script: |
+            set +e
+            mkdir -p artifacts
+            echo "=== abi ==="; adb shell getprop ro.product.cpu.abi 2>&1 | tee artifacts/abi.txt
+            echo "=== install ==="; adb install -r test.apk 2>&1 | tee artifacts/install.txt
+            echo "=== pm path ==="; adb shell pm path local.cu.recoverytest 2>&1 | tee artifacts/pmpath.txt
+            echo "=== grant mic ==="; adb shell pm grant local.cu.recoverytest android.permission.RECORD_AUDIO 2>&1 | tee artifacts/grant.txt
+            echo "=== start ==="; adb shell am start -W -n local.cu.recoverytest/com.unity3d.player.UnityPlayerActivity 2>&1 | tee artifacts/launch.txt
+            echo "=== sleep 50 ==="; sleep 50
+            echo "=== logcat ==="; adb logcat -d -v threadtime > artifacts/logcat.txt 2>&1
+            echo "=== proc check ==="; adb shell ps -A 2>&1 | grep -i recoverytest | tee artifacts/proc.txt
+            echo "=== screenshot ==="; adb shell screencap -p /sdcard/screen.png 2>&1 | tee artifacts/cap.txt
+            adb pull /sdcard/screen.png artifacts/screen.png 2>&1 | tee -a artifacts/cap.txt
+            echo "=== skins ==="; adb shell ls -l /sdcard/Android/data/local.cu.recoverytest/files/AndroidMods > artifacts/skins.txt 2>&1
+            echo "=== list ==="; ls -la artifacts/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trans-artifacts-${{ github.run_id }}
+          path: artifacts/
+          retention-days: 7
+          if-no-files-found: warn
